@@ -1,0 +1,14 @@
+[package]
+name = "iced-animation-demo"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+
+[dependencies]
+iced = { version = "0.14", features = ["tokio", "time-travel", "advanced"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+panic = "abort"
