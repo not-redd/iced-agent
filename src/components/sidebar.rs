@@ -1,18 +1,25 @@
 use iced::time::Instant;
 use iced::widget::container;
-use iced::{Background, Border, Element, Length, Subscription, Theme, window};
+use iced::{Background, Border, Element, Length, Subscription, Theme};
 
-use crate::animations::ease_in_out::ease_in_out_cubic;
 use crate::components::clipped_fixed::ClippedFixed;
+use crate::utils::animations::{Animation, easing};
 
 pub const SIDEBAR_WIDTH: f32 = 260.0;
 pub const ANIM_DURATION_SECS: f32 = 0.35;
 
-#[derive(Default)]
 pub struct Sidebar {
     open: bool,
-    progress: f32,
-    last_tick: Option<Instant>,
+    animation: Animation,
+}
+
+impl Default for Sidebar {
+    fn default() -> Self {
+        Self {
+            open: false,
+            animation: Animation::new(ANIM_DURATION_SECS, easing::ease_in_out_cubic),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -23,7 +30,8 @@ pub enum SidebarMessage {
 impl Sidebar {
     pub fn toggle(&mut self) {
         self.open = !self.open;
-        self.last_tick = None;
+        self.animation
+            .set_target(if self.open { 1.0 } else { 0.0 });
     }
 
     pub fn is_open(&self) -> bool {
@@ -32,38 +40,16 @@ impl Sidebar {
 
     pub fn update(&mut self, msg: SidebarMessage) {
         match msg {
-            SidebarMessage::Tick(now) => {
-                let target = if self.open { 1.0 } else { 0.0 };
-                let delta = match self.last_tick {
-                    Some(prev) => (now - prev).as_secs_f32(),
-                    None => 0.0,
-                };
-                self.last_tick = Some(now);
-
-                let step = delta / ANIM_DURATION_SECS;
-                if (self.progress - target).abs() <= step {
-                    self.progress = target;
-                } else if self.progress < target {
-                    self.progress += step;
-                } else {
-                    self.progress -= step;
-                }
-            }
+            SidebarMessage::Tick(now) => self.animation.tick(now),
         }
     }
 
     pub fn subscription(&self) -> Subscription<SidebarMessage> {
-        let target = if self.open { 1.0 } else { 0.0 };
-        if (self.progress - target).abs() > 0.0001 {
-            window::frames().map(SidebarMessage::Tick)
-        } else {
-            Subscription::none()
-        }
+        self.animation.subscription(SidebarMessage::Tick)
     }
 
     pub fn view<'a, M: 'a>(&self, content: impl Into<Element<'a, M>>) -> Element<'a, M> {
-        let eased = ease_in_out_cubic(self.progress.clamp(0.0, 1.0));
-        let width = SIDEBAR_WIDTH * eased;
+        let width = SIDEBAR_WIDTH * self.animation.value();
 
         let padded = container(content)
             .width(Length::Fill)

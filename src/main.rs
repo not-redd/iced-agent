@@ -3,8 +3,8 @@ use iced::{Element, Length, Subscription, Task, Theme};
 
 use crate::components::sidebar::{Sidebar, SidebarMessage};
 
-mod animations;
 mod components;
+mod utils;
 
 fn main() -> iced::Result {
     iced::application(App::default, App::update, App::view)
