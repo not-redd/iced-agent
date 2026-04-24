@@ -30,8 +30,7 @@ pub enum SidebarMessage {
 impl Sidebar {
     pub fn toggle(&mut self) {
         self.open = !self.open;
-        self.animation
-            .set_target(if self.open { 1.0 } else { 0.0 });
+        self.animation.set_target(if self.open { 1.0 } else { 0.0 });
     }
 
     pub fn is_open(&self) -> bool {
@@ -54,7 +53,7 @@ impl Sidebar {
         let padded = container(content)
             .width(Length::Fill)
             .height(Length::Fill)
-            .padding(16)
+            .padding(8)
             .style(|theme: &Theme| {
                 let palette = theme.extended_palette();
                 container::Style {

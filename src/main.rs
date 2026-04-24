@@ -50,8 +50,7 @@ impl App {
             button("Projects").width(Length::Fill),
             button("Settings").width(Length::Fill),
             button("About").width(Length::Fill),
-        ]
-        .spacing(8);
+        ].spacing(8).padding(0);
 
         let toggle_label = if self.sidebar.is_open() {
             "< Fold"
@@ -65,8 +64,7 @@ impl App {
             text("Main content area").size(20),
             text("Click the button to fold or unfold the sidebar."),
         ]
-        .spacing(10)
-        .padding(24);
+        .spacing(10);
 
         row![self.sidebar.view(items), body]
             .height(Length::Fill)
