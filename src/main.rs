@@ -1,7 +1,8 @@
 use iced::widget::{Space, button, column, row, text};
-use iced::{Element, Length, Subscription, Task, Theme};
+use iced::{Element, Length, Size, Subscription, Task, Theme, window};
 
 use crate::components::sidebar::{Sidebar, SidebarMessage};
+use crate::components::title_bar::{TitleBar, TitleBarMessage};
 
 mod components;
 mod utils;
@@ -11,27 +12,52 @@ fn main() -> iced::Result {
         .title("Sidebar Animation")
         .subscription(App::subscription)
         .theme(App::theme)
+        .window(window::Settings {
+            decorations: false,
+            size: Size::new(1000.0, 700.0),
+            min_size: Some(Size::new(480.0, 320.0)),
+            ..window::Settings::default()
+        })
         .run()
 }
 
 #[derive(Default)]
 struct App {
     sidebar: Sidebar,
+    is_maximized: bool,
 }
 
 #[derive(Debug, Clone)]
 enum Message {
     ToggleSidebar,
     Sidebar(SidebarMessage),
+    TitleBar(TitleBarMessage),
 }
 
 impl App {
     fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
-            Message::ToggleSidebar => self.sidebar.toggle(),
-            Message::Sidebar(m) => self.sidebar.update(m),
+            Message::ToggleSidebar => {
+                self.sidebar.toggle();
+                Task::none()
+            }
+            Message::Sidebar(m) => {
+                self.sidebar.update(m);
+                Task::none()
+            }
+            Message::TitleBar(m) => match m {
+                TitleBarMessage::Drag => window::latest().and_then(window::drag),
+                TitleBarMessage::Close => window::latest().and_then(window::close),
+                TitleBarMessage::Minimize => {
+                    window::latest().and_then(|id| window::minimize(id, true))
+                }
+                TitleBarMessage::ToggleMaximize => {
+                    self.is_maximized = !self.is_maximized;
+                    let maximized = self.is_maximized;
+                    window::latest().and_then(move |id| window::maximize(id, maximized))
+                }
+            },
         }
-        Task::none()
     }
 
     fn theme(&self) -> Theme {
@@ -50,7 +76,9 @@ impl App {
             button("Projects").width(Length::Fill),
             button("Settings").width(Length::Fill),
             button("About").width(Length::Fill),
-        ].spacing(8).padding(0);
+        ]
+        .spacing(8)
+        .padding(0);
 
         let toggle_label = if self.sidebar.is_open() {
             "< Fold"
@@ -64,10 +92,19 @@ impl App {
             text("Main content area").size(20),
             text("Click the button to fold or unfold the sidebar."),
         ]
-        .spacing(10);
+        .spacing(10)
+        .padding(12);
 
-        row![self.sidebar.view(items), body]
-            .height(Length::Fill)
-            .into()
+        let content = row![self.sidebar.view(items), body].height(Length::Fill);
+
+        column![
+            TitleBar::new("Sidebar Animation")
+                .view()
+                .map(Message::TitleBar),
+            content,
+        ]
+        .height(Length::Fill)
+        .width(Length::Fill)
+        .into()
     }
 }
